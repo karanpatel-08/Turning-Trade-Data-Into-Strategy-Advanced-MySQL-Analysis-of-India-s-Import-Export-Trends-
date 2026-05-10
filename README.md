@@ -1,372 +1,721 @@
-# 🌍 Turning Trade Data Into Strategy – Advanced MySQL Analysis of India’s Import & Export Trends
+# 🌍 Turning Trade Data into Strategy: Advanced MySQL Analysis of India’s Import–Export Trends (2010–2021)
 
 <div align="center">
 
 ![MySQL](https://img.shields.io/badge/MySQL-Advanced-blue?style=for-the-badge&logo=mysql)
 ![Trade Analytics](https://img.shields.io/badge/Domain-Trade%20Analytics-success?style=for-the-badge)
 ![Business Intelligence](https://img.shields.io/badge/Analytics-Business%20Intelligence-orange?style=for-the-badge)
-![Case Study](https://img.shields.io/badge/Project-SQL%20Case%20Study-red?style=for-the-badge)
+![SQL Case Study](https://img.shields.io/badge/Project-SQL%20Case%20Study-red?style=for-the-badge)
 
 </div>
 
 ---
 
-# 📌 Project Overview
+# 📌 Introduction
 
-Global trade data contains critical economic insights, but raw import-export records alone cannot support strategic decision-making.
+In global commerce, data is not just history — it is strategy.
 
-This project demonstrates how advanced MySQL techniques can transform India’s trade data into actionable business intelligence by analyzing:
+For a fast-developing economy like India, international trade plays a decisive role in shaping industrial growth, supply chains, and global competitiveness. For exporters, importers, and market intelligence teams, understanding how, where, and what India trades over time is essential for making informed business decisions.
 
-- Import and export trends
-- Trade imbalance patterns
-- Country-wise trade contribution
-- Commodity-level performance
-- Trade growth momentum
-- Economic dependency indicators
+This project presents an advanced MySQL analysis of India’s import–export data from 2010 to 2021, transforming raw trade records into actionable business insights using structured SQL analytics.
 
-The project focuses on solving real-world trade analytics problems using advanced SQL and business-oriented reporting.
+Rather than focusing on dashboards or visual tools, this project emphasizes query-driven intelligence, mirroring how real-world analysts work with large trade datasets.
 
 ---
 
-# 🎯 Business Problem
+# 📂 Dataset Overview
 
-Trade analysts and policymakers often face challenges such as:
+## Context
 
-- Lack of visibility into trade trends
-- Difficulty identifying high-dependency countries
-- Monitoring trade deficits
-- Understanding commodity contribution
-- Tracking export growth
-- Measuring long-term trade performance
+The dataset captures India’s international trade activity across commodities classified under the HS2 (Harmonized System — 2 digit) basket. Trade between nations is a fundamental pillar of economic development, and this dataset allows a long-term evaluation of India’s trade evolution across commodities and partner countries.
 
-This project addresses these challenges through SQL-driven analytical reporting and KPI-focused trade intelligence.
+According to Kaggle.com the data was formally requested from the Department of Commerce, Government of India, using Python.
+
+Dataset was taken from Kaggle.com.
 
 ---
 
-# 🛠️ Tools & Technologies
+## Content
 
-| Category | Tools Used |
-|---|---|
-| Database | MySQL |
-| SQL Concepts | CTEs, Window Functions |
-| Functions | RANK, DENSE_RANK, LAG, NTILE |
-| Domain | Trade Analytics |
-| Reporting | Business Intelligence |
-| Analysis Type | Economic & Trade Analysis |
+- Import and export values in million USD
+- Time period: 2010–2021
+- Commodity-wise (HS code) and country-wise trade records
+- Tidy, relational structure suitable for analytical SQL
+
+Each row represents a single trade observation, enabling precise aggregation, ranking, and trend analysis.
 
 ---
 
-# 📂 Dataset Information
+# 🎯 Stakeholder Focus
 
-The dataset contains India’s international trade records including:
+This analysis is designed for:
 
-- Import values
-- Export values
-- Countries
-- Commodities
-- Trade years
-- Trade categories
-- Trade quantities
+## Business & Market Intelligence Teams
+(Exporters, Importers, Trade Analysts, Strategy Teams)
 
-The project uses large-scale trade data to simulate real-world economic and business analysis scenarios.
+The insights help stakeholders:
 
----
-
-# 🧠 Advanced SQL Concepts Used
-
-## ✅ Common Table Expressions (CTEs)
-
-Used for modular analytical query development and layered reporting.
+- Identify growth and decline trends
+- Assess concentration and dependency risks
+- Spot expansion and import substitution opportunities
+- Understand structural shifts in trade relationships
 
 ---
 
-## ✅ Window Functions
+# 🧠 Analytical Framework
 
-Implemented:
-- `RANK()`
-- `DENSE_RANK()`
-- `LAG()`
-- `NTILE()`
-- Running Totals
+The database follows a clean analytical model:
 
----
+- `exports` – Export fact table
+- `imports` – Import fact table
+- `commodity` – Commodity dimension
+- `country` – Country dimension
 
-## ✅ Aggregate Functions
+The project uses advanced MySQL concepts, including:
 
-Used:
-- `SUM()`
-- `AVG()`
-- `COUNT()`
-- `MAX()`
-- `MIN()`
+- Common Table Expressions (CTEs)
+- Window functions (`RANK`, `LAG`, cumulative aggregations)
+- Subqueries and conditional logic
+- Aggregation and time-series analysis
 
 ---
 
-## ✅ Business Analytics SQL
+# 📊 Key Business Insights
 
-- Trade Trend Analysis
-- Country Ranking
-- Commodity Contribution Analysis
-- Trade Growth Monitoring
-- Economic KPI Reporting
+Below are the 10 core insights extracted from the dataset.
 
 ---
 
-# 📊 SQL Business Case Studies
-
----
-
-# 1️⃣ Top Export Destination Analysis
+# 1️⃣ Commodity Growth vs Decline
 
 ## 📌 Business Question
 
-Which countries contribute the most to India’s exports?
+Which commodities have shown consistent export growth over 2010–2021, and which are declining?
+
+---
+
+## 🎯 Why it matters
+
+Helps businesses focus on structurally growing commodities and exit or rethink declining segments.
 
 ---
 
 ## 💻 SQL Query
 
 ```sql
-SELECT 
-    country_name,
-    
-    SUM(export_value_usd) AS total_exports,
+WITH yearly_exports AS (
+    SELECT
+        HSCode,
+        Commodity,
+        year,
+        SUM(value) AS yearly_value
+    FROM exports
+    GROUP BY HSCode, Commodity, year
+),
 
-    RANK() OVER (
-        ORDER BY SUM(export_value_usd) DESC
-    ) AS export_rank
+growth_summary AS (
+    SELECT
+        HSCode,
+        Commodity,
+
+        MIN(CASE WHEN year = 2010 THEN yearly_value END) AS value_2010,
+
+        MIN(CASE WHEN year = 2021 THEN yearly_value END) AS value_2021
+
+    FROM yearly_exports
+    GROUP BY HSCode, Commodity
+)
+
+SELECT
+    HSCode,
+    Commodity,
+    value_2010,
+    value_2021,
+
+    (value_2021 - value_2010) AS absolute_growth
+
+FROM growth_summary
+
+WHERE value_2010 IS NOT NULL
+AND value_2021 IS NOT NULL
+
+ORDER BY absolute_growth DESC;
+```
+
+---
+
+# 2️⃣ Top Export Destinations by Year
+
+## 📌 Business Question
+
+For each year, which top 5 countries contributed the highest share of India’s exports?
+
+---
+
+## 🎯 Why it matters
+
+Supports market prioritization and reveals shifts in geopolitical and trade focus.
+
+---
+
+## 💻 SQL Query
+
+```sql
+WITH country_year_exports AS (
+    SELECT
+        year,
+        country,
+
+        SUM(value) AS total_exports
+
+    FROM exports
+
+    GROUP BY year, country
+),
+
+ranked_exports AS (
+    SELECT
+        year,
+        country,
+        total_exports,
+
+        RANK() OVER (
+            PARTITION BY year
+            ORDER BY total_exports DESC
+        ) AS country_rank
+
+    FROM country_year_exports
+)
+
+SELECT
+    year,
+    country,
+    total_exports,
+    country_rank
+
+FROM ranked_exports
+
+WHERE country_rank <= 5
+
+ORDER BY year, country_rank;
+```
+
+---
+
+# 3️⃣ Trade Concentration & Dependency Risk
+
+## 📌 Business Question
+
+Which commodities are highly dependent on a small number of partner countries?
+
+---
+
+## 🎯 Why it matters
+
+Identifies concentration risk and exposure to geopolitical or supply chain disruptions.
+
+---
+
+## 💻 SQL Query
+
+```sql
+WITH commodity_country_trade AS (
+    SELECT
+        Commodity,
+        country,
+
+        ROUND(SUM(value),2) AS trade_value
+
+    FROM exports
+
+    GROUP BY Commodity, country
+),
+
+commodity_totals AS (
+    SELECT
+        Commodity,
+
+        ROUND(SUM(trade_value),2) AS total_trade
+
+    FROM commodity_country_trade
+
+    GROUP BY Commodity
+),
+
+ranked_countries AS (
+    SELECT
+        cct.Commodity,
+        cct.country,
+        cct.trade_value,
+        ct.total_trade,
+
+        RANK() OVER (
+            PARTITION BY cct.Commodity
+            ORDER BY cct.trade_value DESC
+        ) AS rnk
+
+    FROM commodity_country_trade cct
+
+    JOIN commodity_totals ct
+        ON cct.Commodity = ct.Commodity
+)
+
+SELECT
+    Commodity,
+    country,
+    trade_value,
+
+    ROUND(trade_value / total_trade, 2) AS concentration_ratio
+
+FROM ranked_countries
+
+WHERE rnk = 1
+AND (trade_value / total_trade) >= 0.5
+
+ORDER BY concentration_ratio DESC;
+```
+
+---
+
+# 4️⃣ Trade Balance by Commodity
+
+## 📌 Business Question
+
+How has India’s trade balance (exports − imports) evolved year over year for each commodity?
+
+---
+
+## 🎯 Why it matters
+
+Highlights surplus vs deficit commodities and informs policy and sourcing strategies.
+
+---
+
+## 💻 SQL Query
+
+```sql
+WITH export_yearly AS (
+    SELECT
+        year,
+        HSCode,
+        Commodity,
+
+        ROUND(SUM(value),2) AS export_value
+
+    FROM exports
+
+    GROUP BY year, HSCode, Commodity
+),
+
+import_yearly AS (
+    SELECT
+        year,
+        HSCode,
+        Commodity,
+
+        ROUND(SUM(value),2) AS import_value
+
+    FROM imports
+
+    GROUP BY year, HSCode, Commodity
+)
+
+SELECT
+    e.year,
+    e.HSCode,
+    e.Commodity,
+    e.export_value,
+    i.import_value,
+
+    (e.export_value - i.import_value) AS trade_balance
+
+FROM export_yearly e
+
+JOIN import_yearly i
+    ON e.year = i.year
+    AND e.HSCode = i.HSCode
+
+ORDER BY e.HSCode, e.year;
+```
+
+---
+
+# 5️⃣ Emerging Trade Partners
+
+## 📌 Business Question
+
+Which countries have newly emerged as export destinations or import sources in recent years?
+
+---
+
+## 🎯 Why it matters
+
+Helps businesses identify new markets and early-stage trade relationships.
+
+---
+
+## 💻 SQL Query
+
+```sql
+SELECT
+    country,
+
+    ROUND(SUM(value),2) AS recent_export_value
 
 FROM exports
 
-GROUP BY country_name;
+WHERE year >= 2018
+
+AND country NOT IN (
+    SELECT DISTINCT country
+    FROM exports
+    WHERE year < 2018
+)
+
+GROUP BY country
+
+ORDER BY recent_export_value DESC;
 ```
 
 ---
 
-## 💡 Business Insight
-
-- Identified India’s strongest export partners
-- Measured export dependency by country
-- Supported international trade strategy
-- Improved export market visibility
-
----
-
-# 2️⃣ Top Import Source Analysis
+# 6️⃣ Year-on-Year Growth & Structural Breaks
 
 ## 📌 Business Question
 
-Which countries contribute the most to India’s imports?
+What is the year-on-year growth or decline rate for each commodity, and where do major shifts occur?
+
+---
+
+## 🎯 Why it matters
+
+Detects structural changes caused by policy shifts, global events, or demand changes.
 
 ---
 
 ## 💻 SQL Query
 
 ```sql
-SELECT 
-    country_name,
+WITH yearly_trade AS (
+    SELECT
+        HSCode,
+        Commodity,
+        year,
 
-    SUM(import_value_usd) AS total_imports,
+        SUM(value) AS trade_value
 
-    DENSE_RANK() OVER (
-        ORDER BY SUM(import_value_usd) DESC
-    ) AS import_rank
+    FROM exports
 
-FROM imports
+    GROUP BY HSCode, Commodity, year
+),
 
-GROUP BY country_name;
+yoy_calc AS (
+    SELECT
+        HSCode,
+        Commodity,
+        year,
+        trade_value,
+
+        COALESCE(
+            LAG(trade_value) OVER (
+                PARTITION BY HSCode
+                ORDER BY year
+            ),
+        "-") AS prev_year_value
+
+    FROM yearly_trade
+)
+
+SELECT
+    HSCode,
+    Commodity,
+    year,
+    trade_value,
+    prev_year_value,
+
+    COALESCE(
+        ROUND(
+            (trade_value - prev_year_value) / prev_year_value * 100,
+            2
+        ),
+    "-") AS yoy_growth_percent
+
+FROM yoy_calc
+
+ORDER BY HSCode, year;
 ```
 
 ---
 
-## 💡 Business Insight
-
-- Identified high-dependency import countries
-- Tracked sourcing concentration
-- Supported supply chain analysis
-- Improved import monitoring
-
----
-
-# 3️⃣ Trade Balance Trend Analysis
+# 7️⃣ Volatility & Stability Across Commodities
 
 ## 📌 Business Question
 
-How is India’s trade balance changing over time?
+Which commodities show high volatility versus stable trade behavior over time?
+
+---
+
+## 🎯 Why it matters
+
+Supports risk assessment, forecasting reliability, and long-term planning.
 
 ---
 
 ## 💻 SQL Query
 
 ```sql
-SELECT 
-    trade_year,
+WITH yearly_trade AS (
+    SELECT
+        HSCode,
+        Commodity,
+        year,
 
-    SUM(export_value_usd) AS total_exports,
-    SUM(import_value_usd) AS total_imports,
+        SUM(value) AS trade_value
 
-    SUM(export_value_usd) -
-    SUM(import_value_usd) AS trade_balance
+    FROM exports
 
-FROM trade_data
+    GROUP BY HSCode, Commodity, year
+),
 
-GROUP BY trade_year
+volatility_calc AS (
+    SELECT
+        HSCode,
+        Commodity,
 
-ORDER BY trade_year;
+        ROUND(AVG(trade_value),2) AS avg_trade_value,
+
+        ROUND(STDDEV(trade_value),2) AS volatility
+
+    FROM yearly_trade
+
+    GROUP BY HSCode, Commodity
+)
+
+SELECT
+    HSCode,
+    Commodity,
+    avg_trade_value,
+    volatility
+
+FROM volatility_calc
+
+ORDER BY volatility DESC;
 ```
 
 ---
 
-## 💡 Business Insight
-
-- Measured trade surplus and deficit trends
-- Monitored long-term economic performance
-- Supported policy-level analysis
-- Improved economic forecasting visibility
-
----
-
-# 4️⃣ Commodity Contribution Analysis
+# 8️⃣ Fastest-Growing Trade Partners (Cumulative)
 
 ## 📌 Business Question
 
-Which commodities contribute the most to India’s trade value?
+Which countries show the fastest cumulative growth in trade value with India?
+
+---
+
+## 🎯 Why it matters
+
+Identifies strengthening bilateral relationships and long-term growth partners.
 
 ---
 
 ## 💻 SQL Query
 
 ```sql
-SELECT 
-    commodity_name,
+WITH yearly_trade AS (
+    SELECT
+        country,
+        year,
 
-    SUM(trade_value_usd) AS total_trade_value,
+        SUM(value) AS trade_value
 
-    RANK() OVER (
-        ORDER BY SUM(trade_value_usd) DESC
-    ) AS commodity_rank
+    FROM exports
 
-FROM commodity_trade
+    GROUP BY country, year
+),
 
-GROUP BY commodity_name;
+cumulative_trade AS (
+    SELECT
+        country,
+        year,
+
+        ROUND(
+            SUM(trade_value) OVER (
+                PARTITION BY country
+                ORDER BY year
+                ROWS BETWEEN UNBOUNDED PRECEDING
+                AND CURRENT ROW
+            ),
+        2) AS cumulative_value
+
+    FROM yearly_trade
+)
+
+SELECT
+    country,
+
+    MAX(cumulative_value) AS total_cumulative_trade
+
+FROM cumulative_trade
+
+GROUP BY country
+
+ORDER BY total_cumulative_trade DESC;
 ```
 
 ---
 
-## 💡 Business Insight
-
-- Identified high-value commodities
-- Improved commodity-level visibility
-- Supported sector performance analysis
-- Helped identify strategic trade categories
-
----
-
-# 5️⃣ Export Growth Momentum
+# 9️⃣ Top-10 Commodity Consistency
 
 ## 📌 Business Question
 
-How are exports growing year-over-year?
+Which commodities consistently remain in the top 10 by trade value across multiple years?
+
+---
+
+## 🎯 Why it matters
+
+Distinguishes core trade commodities from short-term or cyclical performers.
 
 ---
 
 ## 💻 SQL Query
 
 ```sql
-SELECT 
-    trade_year,
+WITH yearly_trade AS (
+    SELECT
+        year,
+        HSCode,
+        Commodity,
 
-    total_exports,
+        SUM(value) AS trade_value
 
-    LAG(total_exports) OVER (
-        ORDER BY trade_year
-    ) AS previous_year_exports,
+    FROM exports
 
-    total_exports -
-    LAG(total_exports) OVER (
-        ORDER BY trade_year
-    ) AS export_growth
+    GROUP BY year, HSCode, Commodity
+),
 
-FROM yearly_exports;
+ranked_trade AS (
+    SELECT
+        year,
+        HSCode,
+        Commodity,
+        trade_value,
+
+        DENSE_RANK() OVER (
+            PARTITION BY year
+            ORDER BY trade_value DESC
+        ) AS trade_rank
+
+    FROM yearly_trade
+)
+
+SELECT
+    HSCode,
+    Commodity,
+
+    COUNT(DISTINCT year) AS years_in_top_10
+
+FROM ranked_trade
+
+WHERE trade_rank <= 10
+
+GROUP BY HSCode, Commodity
+
+ORDER BY years_in_top_10 DESC;
 ```
 
 ---
 
-## 💡 Business Insight
-
-- Tracked export growth trends
-- Measured economic momentum
-- Supported future trade forecasting
-- Improved long-term performance analysis
-
----
-
-# 6️⃣ High Dependency Country Detection
+# 🔟 Import vs Export Gap Analysis
 
 ## 📌 Business Question
 
-Which countries dominate India’s import dependency?
+Where do import and export trends diverge for the same commodity?
+
+---
+
+## 🎯 Why it matters
+
+Reveals import substitution opportunities and potential areas for domestic capacity expansion.
 
 ---
 
 ## 💻 SQL Query
 
 ```sql
-SELECT 
-    country_name,
+WITH export_yearly AS (
+    SELECT
+        year,
+        HSCode,
+        Commodity,
 
-    SUM(import_value_usd) AS total_imports,
+        ROUND(SUM(value),2) AS export_value
 
-    NTILE(4) OVER (
-        ORDER BY SUM(import_value_usd) DESC
-    ) AS dependency_quartile
+    FROM exports
 
-FROM imports
+    GROUP BY year, HSCode, Commodity
+),
 
-GROUP BY country_name;
+import_yearly AS (
+    SELECT
+        year,
+        HSCode,
+        Commodity,
+
+        ROUND(SUM(value),2) AS import_value
+
+    FROM imports
+
+    GROUP BY year, HSCode, Commodity
+)
+
+SELECT
+    e.year,
+    e.HSCode,
+    e.Commodity,
+    e.export_value,
+    i.import_value,
+
+    ROUND((i.import_value - e.export_value),2) AS trade_gap
+
+FROM export_yearly e
+
+JOIN import_yearly i
+    ON e.year = i.year
+    AND e.HSCode = i.HSCode
+
+ORDER BY trade_gap DESC;
 ```
 
 ---
 
-## 💡 Business Insight
+# 🌟 Why This Project Stands Out
 
-- Identified highly dependent trade partners
-- Measured import concentration risk
-- Supported diversification strategies
-- Improved economic risk analysis
+- Focuses on decision-oriented SQL analytics, not just reporting
+- Mirrors real-world workflows used by trade and strategy teams
+- Demonstrates strong command of advanced MySQL
+- Converts raw data into business-ready insights
 
----
-
-# 📈 Overall Business Impact
-
-This project demonstrates how SQL analytics can help trade analysts and policymakers:
-
-✅ Monitor trade performance  
-✅ Identify high-value trade partners  
-✅ Analyze commodity contribution  
-✅ Detect import dependency risks  
-✅ Support economic strategy planning  
-✅ Forecast trade growth trends  
-✅ Improve policy-level reporting  
+This project is intentionally built to reflect the expectations of Business Analyst and Market Intelligence roles.
 
 ---
 
-# 🚀 Key Project Highlights
+# 📌 Conclusion
 
-✔ Real-world trade analytics project  
-✔ Advanced MySQL implementation  
-✔ Business-focused KPI analysis  
-✔ Economic intelligence reporting  
-✔ Window function optimization  
-✔ Country and commodity-level analysis  
-✔ Recruiter-friendly SQL case study  
+Trade data tells a story — but only when asked the right questions.
+
+By applying advanced MySQL techniques to India’s import–export data, this project uncovers trends, risks, and opportunities that are directly relevant to businesses operating in global markets.
+
+This analysis demonstrates how SQL can be used as a strategic tool, transforming large trade datasets into insights that support smarter, data-driven decisions.
+
+Thank you for reading. Feel free to share feedback or discuss insights.
 
 ---
 
 # 📁 Project Structure
 
 ```bash
-India-Trade-Analytics/
+India-Import-Export-Trade-Analysis/
 │
 ├── datasets/
 ├── sql_queries/
@@ -377,8 +726,6 @@ India-Trade-Analytics/
 ---
 
 # 🔗 Medium Blog
-
-Detailed project explanation:
 
 👉 https://medium.com/@patelkp021/turning-trade-data-into-strategy-advanced-mysql-analysis-of-indias-import-export-trends-9dc6c6087fbe
 
