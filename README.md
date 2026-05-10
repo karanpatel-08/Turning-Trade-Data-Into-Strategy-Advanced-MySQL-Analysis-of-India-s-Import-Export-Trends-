@@ -712,15 +712,7 @@ Thank you for reading. Feel free to share feedback or discuss insights.
 
 ---
 
-# 📁 Project Structure
 
-```bash
-India-Import-Export-Trade-Analysis/
-│
-├── datasets/
-├── sql_queries/
-├── README.md
-└── project_summary.pdf
 ```
 
 ---
